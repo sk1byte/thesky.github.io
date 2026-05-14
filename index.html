@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Sky</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #bae6fd 100%);
+            min-height: 100vh;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .dark body {
+            background: linear-gradient(135deg, #020617 0%, #0f172a 50%, #1e1b4b 100%);
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        .dark .glass {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .cloud-card {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .cloud-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+        .loader {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid #38bdf8;
+            border-radius: 50%;
+            width: 50px; height: 50px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="p-4 md:p-10 text-slate-900 dark:text-slate-100">
+
+    <!-- Header & Theme -->
+    <div class="max-w-6xl mx-auto flex justify-between items-center mb-12">
+        <div>
+            <h1 class="text-5xl font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-sky-500 to-indigo-600 dark:from-sky-300 dark:to-indigo-400">THE SKY</h1>
+            <p class="text-xs font-bold opacity-50 tracking-[0.3em] uppercase mt-1">sk1byte / thesky.github.io</p>
+        </div>
+        <button onclick="toggleTheme()" class="glass p-4 rounded-2xl shadow-xl hover:rotate-12 transition-transform">
+            <svg id="theme-icon" class="w-6 h-6 text-sky-600 dark:text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                <path class="dark:hidden" d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+                <path class="hidden dark:block" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z"></path>
+            </svg>
+        </button>
+    </div>
+
+    <!-- Upload Section -->
+    <div class="max-w-4xl mx-auto mb-16">
+        <div class="glass rounded-[2.5rem] p-2 p-10 text-center shadow-2xl border-white/40 group relative overflow-hidden" onclick="document.getElementById('file-input').click()">
+            <div class="absolute inset-0 bg-gradient-to-br from-sky-400/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+            <div class="relative z-10">
+                <div class="text-7xl mb-4 group-hover:animate-bounce">☁️</div>
+                <h2 class="text-3xl font-bold mb-2">Drop into the Atmosphere</h2>
+                <p class="opacity-60 font-medium">Automatic Sync to sk1byte Repo • 1GB Limit</p>
+                <input type="file" id="file-input" class="hidden" onchange="openMetadata(this.files[0])">
+            </div>
+        </div>
+    </div>
+
+    <!-- Gallery Grid -->
+    <div class="max-w-7xl mx-auto">
+        <div class="flex items-center gap-4 mb-8">
+            <h3 class="text-2xl font-bold tracking-tight">Stored in The Sky</h3>
+            <div class="h-[2px] flex-grow bg-slate-200 dark:bg-slate-800"></div>
+        </div>
+        <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8"></div>
+    </div>
+
+    <!-- Modals & Overlays -->
+    <div id="loading-screen" class="hidden fixed inset-0 bg-white/80 dark:bg-slate-950/80 z-[100] flex flex-col items-center justify-center backdrop-blur-xl">
+        <div class="loader mb-6"></div>
+        <h2 class="text-2xl font-black tracking-widest animate-pulse">SYNCING TO GITHUB</h2>
+        <div class="w-64 h-1 bg-slate-200 dark:bg-slate-800 rounded-full mt-4 overflow-hidden">
+            <div id="progress-bar" class="h-full bg-sky-500 w-0 transition-all duration-500"></div>
+        </div>
+    </div>
+
+    <div id="meta-modal" class="hidden fixed inset-0 bg-slate-900/40 z-[90] flex items-center justify-center p-4 backdrop-blur-md">
+        <div class="glass max-w-lg w-full p-10 rounded-[3rem] shadow-2xl">
+            <h3 class="text-3xl font-black mb-8">OBJECT DATA</h3>
+            <div class="space-y-5">
+                <div class="group">
+                    <label class="text-[10px] font-black uppercase tracking-widest opacity-50 ml-2">Display Name</label>
+                    <input type="text" id="m-name" class="w-full p-4 rounded-2xl bg-white/50 dark:bg-slate-900/50 border-none ring-2 ring-transparent focus:ring-sky-500 transition-all outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="group">
+                        <label class="text-[10px] font-black uppercase tracking-widest opacity-50 ml-2">Author</label>
+                        <input type="text" id="m-author" class="w-full p-4 rounded-2xl bg-white/50 dark:bg-slate-900/50 border-none ring-2 ring-transparent focus:ring-sky-500 transition-all outline-none">
+                    </div>
+                    <div class="group">
+                        <label class="text-[10px] font-black uppercase tracking-widest opacity-50 ml-2">Custom Cover</label>
+                        <input type="file" id="m-cover" accept="image/*" class="w-full text-xs mt-2">
+                    </div>
+                </div>
+                <div class="group">
+                    <label class="text-[10px] font-black uppercase tracking-widest opacity-50 ml-2">Description</label>
+                    <textarea id="m-desc" rows="3" class="w-full p-4 rounded-2xl bg-white/50 dark:bg-slate-900/50 border-none ring-2 ring-transparent focus:ring-sky-500 transition-all outline-none"></textarea>
+                </div>
+                <button onclick="uploadToGithub()" class="w-full py-5 bg-gradient-to-r from-sky-500 to-indigo-600 text-white rounded-3xl font-black text-xl hover:scale-[1.02] active:scale-95 transition-all shadow-xl shadow-sky-500/20">UPLOAD TO SKY</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // CONFIG
+        const GITHUB_TOKEN = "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";
+        const OWNER = "sk1byte";
+        const REPO = "thesky.github.io";
+
+        let selectedFile = null;
+        let galleryData = JSON.parse(localStorage.getItem('sky_v2_gallery') || '[]');
+
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('sky_theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        }
+
+        if (localStorage.getItem('sky_theme') === 'dark') document.documentElement.classList.add('dark');
+
+        function openMetadata(file) {
+            if (!file) return;
+            if (file.size > 1024 * 1024 * 1024) return alert("File exceeds 1GB limit.");
+            selectedFile = file;
+            document.getElementById('m-name').value = file.name;
+            document.getElementById('m-author').value = "sk1byte";
+            document.getElementById('meta-modal').classList.remove('hidden');
+        }
+
+        async function uploadToGithub() {
+            const name = document.getElementById('m-name').value;
+            const author = document.getElementById('m-author').value;
+            const desc = document.getElementById('m-desc').value;
+            const coverFile = document.getElementById('m-cover').files[0];
+
+            document.getElementById('meta-modal').classList.add('hidden');
+            document.getElementById('loading-screen').classList.remove('hidden');
+            
+            try {
+                const base64 = await toBase64(selectedFile);
+                const fileName = `${Date.now()}_${selectedFile.name.replace(/\s+/g, '_')}`;
+                const path = `uploads/${fileName}`;
+
+                const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${path}`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': `token ${GITHUB_TOKEN}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: `The Sky: ${name}`, content: base64 })
+                });
+
+                if (!res.ok) throw new Error("API Limit or Token Revoked");
+
+                updateProgress(100);
+
+                // Handle logic for card thumbnail
+                let thumb = 'https://via.placeholder.com/400x300/0ea5e9/ffffff?text=Cloud+File';
+                if (coverFile) thumb = await toBase64(coverFile, true);
+                else if (selectedFile.type.startsWith('image/')) thumb = await toBase64(selectedFile, true);
+
+                const item = {
+                    id: Date.now(),
+                    name, author, desc, thumb,
+                    url: `https://${OWNER}.github.io/${REPO}/${path}`
+                };
+
+                galleryData.unshift(item);
+                localStorage.setItem('sky_v2_gallery', JSON.stringify(galleryData));
+                
+                setTimeout(() => {
+                    document.getElementById('loading-screen').classList.add('hidden');
+                    renderGallery();
+                }, 800);
+
+            } catch (err) {
+                alert("Upload Failed. Check if GitHub revoked your token for security.");
+                document.getElementById('loading-screen').classList.add('hidden');
+            }
+        }
+
+        const toBase64 = (file, urlMode = false) => new Promise((res, rej) => {
+            const r = new FileReader();
+            r.readAsDataURL(file);
+            r.onload = () => res(urlMode ? r.result : r.result.split(',')[1]);
+            r.onerror = rej;
+        });
+
+        function updateProgress(v) { document.getElementById('progress-bar').style.width = v + '%'; }
+
+        function renderGallery() {
+            const grid = document.getElementById('gallery-grid');
+            grid.innerHTML = '';
+
+            galleryData.forEach(item => {
+                const el = document.createElement('div');
+                el.className = "cloud-card glass rounded-[2rem] overflow-hidden flex flex-col group shadow-xl";
+                el.innerHTML = `
+                    <div class="h-48 overflow-hidden relative">
+                        <img src="${item.thumb}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
+                        <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-sm">
+                             <div class="bg-white text-slate-900 px-6 py-2 rounded-full font-black text-sm uppercase">Download</div>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <h4 class="font-black text-xl truncate">${item.name}</h4>
+                        <div class="flex items-center gap-2 mt-1 mb-3">
+                            <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+                            <span class="text-xs font-black opacity-50 uppercase tracking-tighter">${item.author}</span>
+                        </div>
+                        <p class="text-sm opacity-70 line-clamp-2 leading-relaxed">${item.desc || 'No description provided.'}</p>
+                    </div>
+                `;
+                el.onclick = () => window.open(item.url, '_blank');
+                grid.appendChild(el);
+            });
+        }
+
+        renderGallery();
+    </script>
+</body>
+</html>
